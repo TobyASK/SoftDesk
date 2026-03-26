@@ -58,6 +58,9 @@ class ProjectViewSet(viewsets.ModelViewSet):
 
     def get_serializer_class(self):
         """Utilise le sérialiseur détail pour create/retrieve, sinon liste."""
+        # `self.action` est défini par DRF selon la route appelée
+        # (`list`, `create`, `retrieve`, etc.).
+        # Cela permet d'adapter la forme de réponse.
         if self.action == 'list':
             return ProjectListSerializer
         return ProjectDetailSerializer
@@ -106,8 +109,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=['post', 'delete'],
-        permission_classes=[IsAuthenticated],
-        basename='add-remove-contributor'
+        permission_classes=[IsAuthenticated]
     )
     def contributor(self, request, pk=None):
         """
@@ -240,6 +242,7 @@ class IssueViewSet(viewsets.ModelViewSet):
         prefetch_related pour commentaires.
         """
         project_id = self.kwargs.get('project_pk')
+        # Les routes imbriquées injectent `project_pk` dans les kwargs.
         queryset = Issue.objects.filter(project_id=project_id)
 
         # Vérifier que l'utilisateur est contributeur du projet
@@ -275,22 +278,10 @@ class IssueViewSet(viewsets.ModelViewSet):
         context = super().get_serializer_context()
         project_id = self.kwargs.get('project_pk')
         if project_id:
+            # Le serializer a besoin du projet pour vérifier que l'assigné
+            # appartient bien aux contributeurs autorisés.
             context['project'] = get_object_or_404(Project, id=project_id)
         return context
-
-    @action(detail=True, methods=['get'])
-    def comments(self, request, project_pk=None, pk=None):
-        """Retourne tous les commentaires d'une issue (paginé)."""
-        issue = self.get_object()
-        queryset = issue.comments.select_related('author').order_by(
-            '-created_time'
-        )
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = CommentSerializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-        serializer = CommentSerializer(queryset, many=True)
-        return Response(serializer.data)
 
 
 class CommentViewSet(viewsets.ModelViewSet):
@@ -306,8 +297,9 @@ class CommentViewSet(viewsets.ModelViewSet):
             Détails du commentaire
         - PUT /api/v1/projects/{project_id}/issues/{issue_id}/comments/{id}/ :
             Modifier (auteur uniquement)
-        - DELETE /api/v1/projects/{project_id}/issues/{issue_id}/comments/{id}/ :
-            Supprimer (auteur uniquement)
+                - DELETE /api/v1/projects/{project_id}/issues/
+                    {issue_id}/comments/{id}/ :
+                        Supprimer (auteur uniquement)
 
     Sécurité :
     - Seuls les contributeurs du projet peuvent voir les commentaires
@@ -329,6 +321,7 @@ class CommentViewSet(viewsets.ModelViewSet):
         Optimisation : select_related pour l'auteur.
         """
         issue_id = self.kwargs.get('issue_pk')
+        # `issue_pk` vient de l'URL imbriquée /projects/.../issues/{issue_id}/.
         queryset = Comment.objects.filter(issue_id=issue_id)
 
         # Récupérer l'issue et vérifier que l'utilisateur

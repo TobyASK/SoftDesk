@@ -116,22 +116,31 @@ class Issue(models.Model):
     - Seul l'auteur peut modifier/supprimer l'issue
     - L'assigné doit être contributeur (validation dans clean())
     """
+    PRIORITY_LOW = 'LOW'
+    PRIORITY_MEDIUM = 'MEDIUM'
+    PRIORITY_HIGH = 'HIGH'
     PRIORITY_CHOICES = [
-        ('LOW', 'Low'),
-        ('MEDIUM', 'Medium'),
-        ('HIGH', 'High'),
+        (PRIORITY_LOW, 'Low'),
+        (PRIORITY_MEDIUM, 'Medium'),
+        (PRIORITY_HIGH, 'High'),
     ]
 
+    TAG_BUG = 'BUG'
+    TAG_FEATURE = 'FEATURE'
+    TAG_TASK = 'TASK'
     TAG_CHOICES = [
-        ('BUG', 'Bug'),
-        ('FEATURE', 'Feature'),
-        ('TASK', 'Task'),
+        (TAG_BUG, 'Bug'),
+        (TAG_FEATURE, 'Feature'),
+        (TAG_TASK, 'Task'),
     ]
 
+    STATUS_TO_DO = 'To Do'
+    STATUS_IN_PROGRESS = 'In Progress'
+    STATUS_FINISHED = 'Finished'
     STATUS_CHOICES = [
-        ('To Do', 'To Do'),
-        ('In Progress', 'In Progress'),
-        ('Finished', 'Finished'),
+        (STATUS_TO_DO, 'To Do'),
+        (STATUS_IN_PROGRESS, 'In Progress'),
+        (STATUS_FINISHED, 'Finished'),
     ]
 
     project = models.ForeignKey(
@@ -144,17 +153,17 @@ class Issue(models.Model):
     priority = models.CharField(
         max_length=10,
         choices=PRIORITY_CHOICES,
-        default='MEDIUM'
+        default=PRIORITY_MEDIUM
     )
     tag = models.CharField(
         max_length=20,
         choices=TAG_CHOICES,
-        default='TASK'
+        default=TAG_TASK
     )
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default='To Do'
+        default=STATUS_TO_DO
     )
     # Utilisateur assigné au problème (doit être contributeur du projet)
     assignee = models.ForeignKey(

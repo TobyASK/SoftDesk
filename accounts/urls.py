@@ -8,8 +8,12 @@ from .views import UserViewSet
 
 router = SimpleRouter()
 router.register(r'users', UserViewSet, basename='user')
-router.register(r'register', UserViewSet, basename='register')
 
 urlpatterns = [
+    path(
+        'register/',
+        UserViewSet.as_view({'post': 'create'}),
+        name='register'
+    ),
     path('', include(router.urls)),
 ]

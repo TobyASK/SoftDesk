@@ -36,6 +36,8 @@ class ContributorSerializer(serializers.ModelSerializer):
     Un utilisateur ne peut être contributeur qu'une fois.
     """
     user = UserBasicSerializer(read_only=True)
+    # `source='user'` signifie que DRF remplira en réalité le champ modèle
+    # `user` à partir de la clé d'entrée `user_id`.
     user_id = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.all(),
         write_only=True,
@@ -69,6 +71,16 @@ class ContributorSerializer(serializers.ModelSerializer):
         return contributor
 
 
+class ProjectContributorCompactSerializer(serializers.ModelSerializer):
+    """Représentation compacte d'un contributeur dans le détail projet."""
+    user_id = serializers.IntegerField(source='user.id', read_only=True)
+
+    class Meta:
+        model = Contributor
+        fields = ['id', 'user_id', 'role', 'created_time']
+        read_only_fields = ['id', 'user_id', 'role', 'created_time']
+
+
 class ProjectListSerializer(serializers.ModelSerializer):
     """Sérialiseur pour la liste des projets (vue simplifiée)."""
     author = UserBasicSerializer(read_only=True)
@@ -94,7 +106,10 @@ class ProjectListSerializer(serializers.ModelSerializer):
 class ProjectDetailSerializer(serializers.ModelSerializer):
     """Sérialiseur pour les détails d'un projet (vue complète)."""
     author = UserBasicSerializer(read_only=True)
-    contributors = ContributorSerializer(many=True, read_only=True)
+    contributors = ProjectContributorCompactSerializer(
+        many=True,
+        read_only=True
+    )
 
     class Meta:
         model = Project
@@ -177,6 +192,8 @@ class IssueDetailSerializer(serializers.ModelSerializer):
         queryset=User.objects.all(),
         required=False,
         allow_null=True,
+        # Même principe que pour `user_id`: l'API expose `assignee_id`,
+        # mais le champ modèle réellement rempli est `assignee`.
         source='assignee'
     )
     comments = CommentSerializer(many=True, read_only=True)

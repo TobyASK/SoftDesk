@@ -1,10 +1,13 @@
 ﻿"""
-Permissions pour l'application tracker - Contrôle d'accès aux projets, issues et commentaires.
+Permissions pour l'application tracker.
+
+Contrôle d'accès aux projets, issues et commentaires.
 
 Règles de sécurité implémentées :
 1. IsProjectContributor : Seuls les contributeurs peuvent accéder au projet
 2. IsProjectAuthor : Seul l'auteur du projet peut le modifier/supprimer
-3. IsIssueOrCommentAuthor : Seul l'auteur peut modifier/supprimer issue ou comment
+3. IsIssueOrCommentAuthor :
+    Seul l'auteur peut modifier/supprimer issue ou comment
 4. IsContributorOrReadOnly : Contributeurs en lecture, auteur en écriture
 """
 
@@ -30,6 +33,8 @@ class IsProjectContributor(BasePermission):
         - Issue : récupère le projet via obj.project
         - Comment : récupère le projet via obj.issue.project
         """
+        # On unifie ici l'accès au projet, même si l'objet reçu est un
+        # Project, une Issue ou un Comment.
         # Déterminer le projet en fonction du type d'objet
         if hasattr(obj, 'project') and not hasattr(obj, 'issue'):
             # C'est un Project ou Issue
@@ -51,7 +56,8 @@ class IsProjectAuthor(BasePermission):
     """
     Permission : gestion du projet uniquement si utilisateur est l'auteur.
 
-    L'auteur du projet a tous les droits (modification, suppression, ajout de contributeurs).
+    L'auteur du projet a tous les droits
+    (modification, suppression, ajout de contributeurs).
     Les autres contributeurs peuvent seulement consulter.
     """
     message = "Seul l'auteur du projet peut effectuer cette action."
@@ -78,7 +84,8 @@ class IsIssueOrCommentAuthor(BasePermission):
     """
     Permission : modification d'issue/comment uniquement par l'auteur.
 
-    Règle : Seul l'auteur d'une issue ou d'un commentaire peut le modifier/supprimer.
+    Règle : Seul l'auteur d'une issue ou d'un commentaire
+    peut le modifier/supprimer.
     Les autres contributeurs peuvent seulement consulter.
     """
     message = "Seul l'auteur peut modifier ou supprimer cette ressource."
@@ -103,10 +110,14 @@ class IsContributorOrReadOnly(BasePermission):
     def has_permission(self, request, view):
         """
         Vérifie les permissions au niveau de la vue.
-        Pour les commentaires, cette méthode autorise les créations par les contributeurs.
+        Pour les commentaires, cette méthode autorise
+        les créations par les contributeurs.
         """
+        # Ici on autorise DRF à entrer dans la vue pour un POST; la vraie
+        # vérification métier se fait ensuite avec l'objet/projet concerné.
         # Autoriser POST si utilisateur est authentifié
-        # (la vérification du contributeur se fera dans get_queryset du ViewSet)
+        # (la vérification du contributeur se fera dans
+        # get_queryset du ViewSet)
         if request.method == 'POST':
             return request.user and request.user.is_authenticated
         # Pour les autres méthodes, autoriser par défaut
@@ -114,7 +125,8 @@ class IsContributorOrReadOnly(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         """
-        Vérifie si l'utilisateur est contributeur (lecture) ou auteur (écriture).
+        Vérifie si l'utilisateur est contributeur (lecture)
+        ou auteur (écriture).
         """
         if request.method in ['GET', 'HEAD', 'OPTIONS']:
             # Lecture : vérifier si contributeur
